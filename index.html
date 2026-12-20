@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今天吃什麼轉盤</title>
+<meta name="claude:search" content="決定今天吃什麼的美食轉盤，可切換早餐、午餐、晚餐三個轉盤，每餐列出二十多道台灣日常小吃與料理。用手甩動轉盤或按中間的包子開轉，停下後跳出取餐單，附推薦飲料與地圖搜尋，也能否決重轉、記下今日三餐。畫面是紅色圓桌轉盤配一雙筷子當指針，背景天色隨早午晚從清晨、正午變成夜空。又稱吃什麼輪盤、午餐轉盤、選擇困難救星。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<style>
+:root{--red:#E5382B;--ink:#2B1D14;--muted:#7D6656;--paper:#FFFCF3;--rule:rgba(229,56,43,.22);
+--font:"Huninn","jf-openhuninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+--emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font:16px/1.6 var(--font);color:var(--fg);background:var(--sky2);overflow-x:clip;transition:color .8s}
+body[data-meal=breakfast]{--fg:#3A2414;--fg2:#83532F;--sky2:#FFF1D6;--glow:#FFC93C}
+body[data-meal=lunch]{--fg:#0E2C43;--fg2:#2C5A7A;--sky2:#CFEFFF;--glow:#FFFFFF}
+body[data-meal=dinner]{--fg:#FFF3DC;--fg2:#BFD9D4;--sky2:#1B4F57;--glow:#E5382B}
+body.pre *,body.pre *::before,body.pre *::after{transition:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* 天空：早餐清晨、午餐正午、晚餐夜空 */
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.sky>*{position:absolute}
+.lay{inset:0;opacity:0;transition:opacity 1.1s}
+.lay.b{background:linear-gradient(#FFB27D,#FFF1D6 72%)}
+.lay.l{background:linear-gradient(#3DA8E0,#CFEFFF 78%)}
+.lay.d{background:linear-gradient(#071D26,#1B4F57 88%)}
+body[data-meal=breakfast] .lay.b,body[data-meal=lunch] .lay.l,body[data-meal=dinner] .lay.d{opacity:1}
+.sun{width:120px;height:120px;border-radius:50%;background:#FFD23F;box-shadow:0 0 0 22px rgba(255,210,63,.22),0 0 0 52px rgba(255,210,63,.1);transition:left 1.4s cubic-bezier(.45,0,.55,1),top 1.4s cubic-bezier(.15,.7,.3,1),background-color 1.2s}
+body[data-meal=breakfast] .sun{left:3%;top:62%;background:#FF9A4D}
+body[data-meal=lunch] .sun{left:80%;top:4%}
+body[data-meal=dinner] .sun{left:104%;top:85%}
+.moon{left:84%;top:-30%;width:86px;height:86px;border-radius:50%;box-shadow:inset 24px -8px 0 0 #FFF0BF;rotate:-18deg;transition:top 1.4s cubic-bezier(.3,.6,.3,1) .2s}
+body[data-meal=dinner] .moon{top:6%}
+.night{inset:0;opacity:0;transition:opacity 1.2s}
+body[data-meal=dinner] .night{opacity:1}
+.stars{position:absolute;inset:0 0 40% 0;background:
+radial-gradient(circle at 6% 14%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 17% 32%,#fff 0 1px,transparent 1.6px),
+radial-gradient(circle at 28% 8%,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle at 39% 26%,#fff 0 1px,transparent 1.6px),
+radial-gradient(circle at 47% 12%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 58% 34%,#fff 0 1px,transparent 1.6px),
+radial-gradient(circle at 66% 18%,#fff 0 1.3px,transparent 1.9px),radial-gradient(circle at 74% 40%,#fff 0 1px,transparent 1.6px),
+radial-gradient(circle at 92% 30%,#fff 0 1.4px,transparent 2px),radial-gradient(circle at 12% 52%,#fff 0 1px,transparent 1.6px),
+radial-gradient(circle at 33% 58%,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle at 63% 60%,#fff 0 1px,transparent 1.6px),
+radial-gradient(circle at 86% 62%,#fff 0 1.2px,transparent 1.8px)}
+.stars.tw{background:
+radial-gradient(circle at 10% 24%,#FFF0BF 0 1.8px,transparent 2.4px),radial-gradient(circle at 23% 44%,#fff 0 1.4px,transparent 2px),
+radial-gradient(circle at 44% 40%,#FFF0BF 0 1.6px,transparent 2.2px),radial-gradient(circle at 53% 6%,#fff 0 1.4px,transparent 2px),
+radial-gradient(circle at 70% 28%,#fff 0 1.8px,transparent 2.4px),radial-gradient(circle at 80% 52%,#FFF0BF 0 1.4px,transparent 2px),
+radial-gradient(circle at 96% 10%,#fff 0 1.6px,transparent 2.2px);animation:tw 2.6s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.15}to{opacity:1}}
+.cloud{left:0;width:170px;height:54px;border-radius:30px;background:#fff;opacity:0;transition:opacity 1s;animation:drift 100s linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:78px;height:78px;left:24px;top:-38px}
+.cloud::after{width:58px;height:58px;left:88px;top:-26px}
+.c1{top:15%;animation-delay:-20s}
+.c2{top:30%;scale:.7;animation-duration:80s;animation-delay:-55s}
+.c3{top:7%;scale:.85;animation-duration:130s;animation-delay:-95s}
+body[data-meal=breakfast] .cloud{opacity:.55}
+body[data-meal=lunch] .cloud{opacity:.95}
+@keyframes drift{from{translate:-30vw 0}to{translate:115vw 0}}
+.lan{left:0;right:0;top:0;height:140px;opacity:0;transition:opacity 1.2s}
+body[data-meal=dinner] .lan{opacity:1}
+.lan svg{position:absolute;left:0;top:0;width:100%;height:80px}
+.lan i{position:absolute;width:30px;height:38px;margin:10px 0 0 -15px;border-radius:44%;background:repeating-linear-gradient(90deg,rgba(90,10,5,.18) 0 1.5px,transparent 1.5px 7px),radial-gradient(circle at 42% 36%,#FF8C6B,#D92B1E 64%,#A51C12);box-shadow:0 0 26px 8px rgba(255,96,60,.3);transform-origin:50% -10px;animation:sway 3.4s ease-in-out infinite alternate}
+.lan i::before{content:"";position:absolute;left:50%;top:-10px;width:2px;height:10px;margin-left:-1px;background:#2A1A10}
+.lan i::after{content:"";position:absolute;left:8px;right:8px;top:-2px;height:5px;border-radius:2px;background:#F6C453;box-shadow:0 36px 0 #F6C453}
+.lan i:nth-of-type(1){left:52%;top:52px}
+.lan i:nth-of-type(2){left:63%;top:49px;animation-duration:2.9s;animation-delay:-1.2s}
+.lan i:nth-of-type(3){left:74%;top:41px;animation-delay:-.6s}
+.lan i:nth-of-type(4){left:85%;top:28px;animation-duration:3s;animation-delay:-2s}
+@keyframes sway{from{rotate:-5deg}to{rotate:5deg}}
+
+/* 標題列 */
+.top{position:relative;max-width:1240px;margin:0 auto;padding:22px max(16px,4vw) 6px;display:flex;align-items:center;justify-content:space-between;gap:10px 20px}
+h1{margin:0;font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1.05;text-shadow:3px 3px 0 var(--glow);transition:text-shadow .8s}
+.date{margin:8px 0 0;font-size:15px;color:var(--fg2);transition:color .8s}
+.iconbtn{flex:none;display:grid;place-items:center;width:48px;height:48px;border:2px solid currentColor;border-radius:50%;background:transparent;color:var(--fg)}
+.iconbtn svg{width:24px;height:24px}
+#mute[aria-pressed=true] .on,#mute[aria-pressed=false] .off{display:none}
+
+/* 版面 */
+.stage{max-width:1240px;margin:0 auto;padding:10px max(16px,4vw) 48px;display:grid;grid-template-columns:200px minmax(0,1fr) 350px;gap:24px clamp(20px,3vw,44px);align-items:start}
+
+/* 早中晚切換 */
+.side{display:flex;flex-direction:column;gap:12px}
+.meals{display:flex;flex-direction:column;gap:12px}
+.tab{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:center;padding:12px 14px;border:3px solid transparent;border-radius:18px;background:var(--paper);color:var(--ink);text-align:left;box-shadow:0 5px 0 rgba(43,20,10,.16);transition:transform .3s cubic-bezier(.3,1.5,.5,1),border-color .3s}
+.tab:hover{transform:translateX(3px)}
+.tab[aria-selected=true]{border-color:var(--red);transform:translateX(8px)}
+.sym{grid-row:span 3;position:relative;width:52px;height:52px;border-radius:14px;overflow:hidden}
+.sym.b{background:linear-gradient(#FFB27D,#FFE6C2)}
+.sym.b::after{content:"";position:absolute;left:21%;bottom:-29%;width:58%;height:58%;border-radius:50%;background:#FF8A3D}
+.sym.l{background:linear-gradient(#3DA8E0,#BDE8FF)}
+.sym.l::after{content:"";position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:#FFD84D;box-shadow:0 0 0 5px rgba(255,216,77,.35)}
+.sym.d{background:radial-gradient(circle at 78% 24%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 28% 78%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 82% 72%,#fff 0 .8px,transparent 1.4px),linear-gradient(#071D26,#1B4F57)}
+.sym.d::after{content:"";position:absolute;left:24%;top:18%;width:46%;height:46%;border-radius:50%;box-shadow:inset 7px -3px 0 0 #FFF0BF}
+.tab b{font-weight:400;font-size:22px;line-height:1.25}
+.tab small{font-size:13px;color:var(--muted)}
+.got{overflow:hidden;font-size:14px;color:var(--muted);white-space:nowrap;text-overflow:ellipsis}
+.tab.has .got{color:var(--red)}
+.nowtag{display:none;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--red);color:#fff;font-size:13px;font-style:normal;line-height:1.6;vertical-align:4px}
+.tab.now .nowtag{display:inline-block}
+.tab.has::after{content:"已點";position:absolute;top:-10px;right:-6px;padding:0 6px;border:2px solid var(--red);border-radius:6px;background:var(--paper);color:var(--red);font-size:13px;line-height:1.5;rotate:10deg}
+.tab.stamped::after{animation:stampin .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stampin{from{scale:2.4;opacity:0}to{scale:1;opacity:1}}
+.done{padding:12px 14px;border-radius:16px;background:var(--red);color:#fff;text-align:center;animation:stampin .5s cubic-bezier(.3,1.6,.5,1)}
+.done p{margin:0 0 8px}
+.done button{min-height:44px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:transparent;color:#fff}
+
+/* 轉盤 */
+.zone{--w:min(520px,100%,max(280px,62vh));display:flex;flex-direction:column;align-items:center}
+.bubble{position:relative;max-width:min(100%,460px);margin:0;padding:10px 20px;border-radius:20px;background:var(--paper);color:var(--ink);font-size:17px;text-align:center;box-shadow:0 4px 0 rgba(43,20,10,.15)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:var(--paper)}
+.bubble.pop{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{scale:.86}to{scale:1}}
+.wheel{position:relative;width:var(--w);aspect-ratio:1;margin-top:calc(var(--w)*.16 + 6px);touch-action:none;-webkit-user-select:none;user-select:none}
+.rim{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#F25A45,#C92D1F 60%,#9C1F15);box-shadow:0 14px 0 rgba(40,18,8,.22),inset 0 0 0 3px #FFD46A,inset 0 0 0 9px rgba(0,0,0,.08)}
+.rim i{position:absolute;left:48.6%;top:48.6%;width:2.8%;height:2.8%;border-radius:50%;background:#FFE9A6;box-shadow:0 0 0 2px rgba(110,25,10,.3);transform:rotate(var(--a)) translateY(-1700%)}
+.wheel.spinning .rim i{animation:chase .5s steps(1) infinite;animation-delay:calc(var(--i) * -.0208s)}
+.wheel.won .rim i{animation:chase .2s steps(1) infinite}
+@keyframes chase{0%{background:#FFF8D9;box-shadow:0 0 0 2px rgba(110,25,10,.3),0 0 10px 4px rgba(255,214,110,.85)}50%{background:#B07A2A;box-shadow:0 0 0 2px rgba(110,25,10,.3)}}
+#disc{position:absolute;left:5.5%;top:5.5%;width:89%;height:89%;border-radius:50%;cursor:grab;will-change:transform}
+.wheel.grab #disc{cursor:grabbing}
+.gloss{position:absolute;inset:5.5%;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.3),transparent 42%),radial-gradient(circle,transparent 66%,rgba(40,18,8,.16))}
+.sticks{position:absolute;left:50%;top:-15.5%;width:10%;margin-left:-5%;transform-origin:50% 0;pointer-events:none}
+.bun{position:absolute;left:37.5%;top:37.5%;width:25%;height:25%;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fff,#FFF3DF 58%,#E9D3B2);box-shadow:0 6px 0 rgba(40,18,8,.28),inset 0 -5px 0 rgba(196,160,112,.3);transition:scale .25s cubic-bezier(.3,1.6,.5,1)}
+.bun:hover{scale:1.06}
+.bun:active{scale:.93}
+.bun::before{content:"";position:absolute;inset:-9%;border:3px solid rgba(255,255,255,.85);border-radius:50%;pointer-events:none;animation:ring 2.4s ease-out infinite}
+.wheel.spinning .bun::before{animation:none;opacity:0}
+@keyframes ring{from{scale:.92;opacity:.9}to{scale:1.4;opacity:0}}
+.bun svg{display:block;width:100%;height:100%}
+.bun .f{display:none}
+.bun[data-face=idle] .f-idle,.bun[data-face=spin] .f-spin,.bun[data-face=happy] .f-happy,.bun[data-face=sad] .f-sad,.bun[data-face=pump] .f-pump{display:inline}
+.eyes{animation:blink 4.2s infinite;transform-box:view-box;transform-origin:50px 55px}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+.sp{animation:whirl .7s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes whirl{to{transform:rotate(360deg)}}
+.hint{margin:24px 0 0;font-size:15px;color:var(--fg2);text-align:center;transition:color .8s}
+
+/* 點餐單 */
+.sheet{position:relative;padding:18px 18px 16px;border-radius:10px 10px 18px 18px;background:var(--paper);color:var(--ink);box-shadow:0 6px 0 rgba(40,18,8,.16);color-scheme:light}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-bottom:12px;padding-bottom:8px;border-bottom:4px double var(--red)}
+.sh h2{margin:0;font-weight:400;font-size:24px;line-height:1.2;color:var(--red)}
+.sh span{font-size:14px;color:var(--muted)}
+.stamps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.stamp{min-height:44px;padding:0 12px;border:2px solid var(--red);border-radius:10px;background:transparent;color:var(--red);font-size:15px;rotate:-2deg;transition:background-color .2s,color .2s}
+.stamp:nth-child(even){rotate:1.6deg}
+.stamp:nth-child(3n){rotate:-.8deg}
+.stamp[aria-pressed=true]{background:var(--red);color:#fff}
+.stamp.thunk{animation:thunk .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes thunk{0%{scale:1.4}60%{scale:.92}100%{scale:1}}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));column-gap:10px;margin:0;padding:0;list-style:none;background:repeating-linear-gradient(transparent 0 43px,var(--rule) 43px 44px);background-attachment:local}
+.items li{display:flex;align-items:center;height:44px}
+.items li.mine{grid-column:span 2}
+.it{flex:1;display:flex;align-items:center;gap:6px;height:44px;padding:0 4px;border:0;border-radius:10px;background:none;text-align:left}
+.it:hover{background:rgba(229,56,43,.07)}
+.box{flex:none;display:grid;place-items:center;width:22px;height:22px;border:2px solid var(--red);border-radius:6px;background:#fff}
+.box svg{width:18px;height:18px;fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .25s}
+.it[aria-pressed=true] .box svg{stroke-dashoffset:0}
+.em{flex:none;font:20px/1 var(--emoji)}
+.nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.it[aria-pressed=false] .em,.it[aria-pressed=false] .nm{opacity:.42}
+.del{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:22px;line-height:1}
+.del:hover{color:var(--red)}
+.add{display:flex;align-items:center;gap:8px;margin-top:12px}
+.add input{flex:1;height:44px;padding:0 4px;border:0;border-bottom:2px dashed var(--red);border-radius:0;background:transparent;color:var(--ink);font-size:16px}
+.add input::placeholder{color:#AE9581}
+.btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);font-size:16px}
+.btn:hover{background:#FFF1DA}
+.btn.red{border-color:var(--red);background:var(--red);color:#fff}
+.btn.red:hover{background:#CC2E21}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* 結果：取餐單 */
+#result{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px 0 30px;border:0;background:transparent;color:var(--ink);overflow-y:auto}
+#result[open]{display:flex}
+#result::backdrop{background:rgba(26,14,8,.6)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.card{position:relative;width:min(400px,calc(100% - 32px));margin:auto;padding:18px 22px 24px;border-radius:22px 22px 0 0;background:var(--paper);text-align:center;animation:rise .55s cubic-bezier(.2,1.25,.4,1)}
+.card::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:conic-gradient(from -45deg at bottom,var(--paper) 90deg,transparent 0) 50% 0/20px 10px repeat-x}
+@keyframes rise{from{translate:0 40px;scale:.9;opacity:0}to{translate:0 0;scale:1;opacity:1}}
+.no{display:flex;justify-content:space-between;margin:0;padding-bottom:8px;border-bottom:2px dashed rgba(43,29,20,.2);font-size:14px;color:var(--muted)}
+.no b{font-weight:400}
+.kick{margin:12px 0 0;font-size:17px;color:var(--muted)}
+.plate{display:grid;place-items:center;width:136px;height:136px;margin:6px auto;border-radius:50%;background:radial-gradient(circle,#fff 0 55%,#EFE3D1 56% 61%,#fff 62%);box-shadow:0 8px 0 rgba(43,20,10,.12)}
+#r-e{font:74px/1 var(--emoji);animation:boing .8s cubic-bezier(.2,1.7,.4,1) .15s both}
+@keyframes boing{from{scale:0;rotate:-30deg}to{scale:1;rotate:0deg}}
+#r-n{margin:2px 0 0;font-weight:400;font-size:clamp(34px,9vw,46px);line-height:1.1}
+.desc{margin:4px 0 0;font-size:17px}
+.line{margin:6px 0 0;font-size:15px;color:var(--red)}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;padding:10px 0;border-block:2px dashed rgba(43,29,20,.2)}
+.meta dt{font-size:13px;color:var(--muted)}
+.meta dd{margin:0;font-size:17px}
+#r-joy{color:var(--red);letter-spacing:2px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#r-eat{grid-column:1/-1;font-size:18px}
+.map{display:inline-block;min-height:44px;margin-top:8px;line-height:44px;color:var(--red);font-size:15px}
+
+.toast{position:fixed;left:0;right:0;bottom:20px;z-index:10;display:flex;align-items:center;gap:12px;width:fit-content;max-width:calc(100% - 32px);margin:0 auto;padding:8px 18px;border-radius:14px;background:var(--ink);color:#FFF6E8;box-shadow:0 6px 0 rgba(0,0,0,.2);translate:0 160%;visibility:hidden;transition:translate .35s cubic-bezier(.2,1.2,.4,1),visibility 0s .35s}
+.toast.show{translate:0 0;visibility:visible;transition:translate .35s cubic-bezier(.2,1.2,.4,1)}
+.toast button{flex:none;min-height:40px;margin-right:-8px;padding:0 14px;border:0;border-radius:10px;background:var(--red);color:#fff;white-space:nowrap}
+
+@media(min-width:1081px){.items{max-height:min(44vh,410px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--red) transparent}}
+@media(max-width:1080px){
+.zone{--w:min(520px,100%,max(280px,52vh))}
+.stage{grid-template-columns:minmax(0,1fr)}
+.meals{flex-direction:row}
+.tab{flex:1 1 0;grid-template-columns:44px minmax(0,1fr);padding:10px 12px}
+.sym{width:44px;height:44px;border-radius:12px}
+.tab:hover{transform:none}
+.tab[aria-selected=true]{transform:translateY(-4px)}
+.sheet{width:100%;max-width:760px;margin:0 auto}
+}
+@media(max-width:640px){
+.lan i:nth-of-type(1),.lan i:nth-of-type(4){display:none}
+.tab{grid-template-columns:minmax(0,1fr);justify-items:center;row-gap:2px;padding:10px 6px 8px;text-align:center}
+.sym{grid-row:auto;width:36px;height:36px;border-radius:11px}
+.got{max-width:100%}
+.tab b{font-size:19px}
+.nowtag{display:none!important}
+.tab.now::before{content:"現在";position:absolute;top:-10px;left:-6px;padding:0 6px;border-radius:6px;background:var(--red);color:#fff;font-size:13px;line-height:1.6;rotate:-8deg}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="pre" data-meal="lunch">
+<div class="sky" aria-hidden="true">
+  <i class="lay b"></i><i class="lay l"></i><i class="lay d"></i>
+  <div class="night"><i class="stars"></i><i class="stars tw"></i></div>
+  <i class="sun"></i><i class="moon"></i>
+  <i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i>
+  <div class="lan"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M-2 0Q50 26 102 0" fill="none" stroke="#2A1A10" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><i></i><i></i><i></i><i></i></div>
+</div>
+
+<header class="top">
+  <div>
+    <h1>今天吃什麼？</h1>
+    <p class="date" id="today"></p>
+  </div>
+  <button type="button" class="iconbtn" id="mute" aria-pressed="false" aria-label="靜音" title="關閉音效">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><g class="on"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.3 6.3a8 8 0 0 1 0 11.4"/></g><g class="off"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg>
+  </button>
+</header>
+
+<main class="stage">
+  <div class="side">
+    <div class="meals" id="meals" role="tablist" aria-label="切換餐別">
+      <button type="button" class="tab" role="tab" id="t-breakfast" data-m="breakfast" aria-selected="false" aria-controls="zone">
+        <i class="sym b" aria-hidden="true"></i><b>早餐<em class="nowtag">現在</em></b><small>06:00–10:30</small><span class="got" id="g-breakfast">還沒決定</span>
+      </button>
+      <button type="button" class="tab" role="tab" id="t-lunch" data-m="lunch" aria-selected="true" aria-controls="zone">
+        <i class="sym l" aria-hidden="true"></i><b>午餐<em class="nowtag">現在</em></b><small>11:00–14:00</small><span class="got" id="g-lunch">還沒決定</span>
+      </button>
+      <button type="button" class="tab" role="tab" id="t-dinner" data-m="dinner" aria-selected="false" aria-controls="zone">
+        <i class="sym d" aria-hidden="true"></i><b>晚餐<em class="nowtag">現在</em></b><small>17:00–21:00</small><span class="got" id="g-dinner">還沒決定</span>
+      </button>
+    </div>
+    <div class="done" id="done" hidden>
+      <p>今天三餐都決定好了，好好吃飯！</p>
+      <button type="button" id="clear-day">清除今天的紀錄</button>
+    </div>
+  </div>
+
+  <section class="zone" id="zone" role="tabpanel" aria-label="轉盤">
+    <p class="bubble" id="bubble" aria-live="polite">肚子餓了嗎？</p>
+    <div class="wheel" id="wheel">
+      <div class="rim" id="studs"></div>
+      <canvas id="disc" role="img" aria-label="轉盤"></canvas>
+      <i class="gloss"></i>
+      <svg class="sticks" id="sticks" viewBox="0 0 50 120" aria-hidden="true">
+        <defs><linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#F6DCA8"/><stop offset="1" stop-color="#D29A55"/></linearGradient></defs>
+        <g fill="rgba(40,18,8,.25)" transform="translate(3 3)"><path d="M12 0h9l4.6 116h-2.2z"/><path d="M29 0h9l-11.4 116h-2.2z"/></g>
+        <path d="M12 0h9l4.6 116h-2.2z" fill="url(#wood)"/>
+        <path d="M29 0h9l-11.4 116h-2.2z" fill="url(#wood)"/>
+        <path d="M12 0h9l.63 16h-8.06z" fill="#E5382B"/>
+        <path d="M29 0h9l-1.57 16h-8.06z" fill="#E5382B"/>
+        <path d="M14.4 18L23.6 112M28.9 18L25.2 112" stroke="rgba(255,255,255,.5)" stroke-width=".8"/>
+      </svg>
+      <button type="button" class="bun" id="spin" data-face="idle" aria-label="轉動轉盤">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <g fill="none" stroke="#E2CDB0" stroke-width="2.6" stroke-linecap="round"><path d="M50 17Q41 22 33 31"/><path d="M50 17Q59 22 67 31"/><path d="M50 17Q46 25 43 33"/><path d="M50 17Q54 25 57 33"/></g>
+          <circle cx="50" cy="17" r="3.4" fill="#EAD6B8"/>
+          <g class="f f-idle"><g class="eyes"><ellipse cx="38" cy="55" rx="4.2" ry="5.6" fill="#2B1D14"/><ellipse cx="62" cy="55" rx="4.2" ry="5.6" fill="#2B1D14"/><circle cx="39.5" cy="53" r="1.5" fill="#fff"/><circle cx="63.5" cy="53" r="1.5" fill="#fff"/></g><path d="M45 65Q50 70 55 65" stroke="#2B1D14" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>
+          <g class="f f-spin" stroke="#2B1D14" stroke-width="2.2" fill="none" stroke-linecap="round"><path class="sp" d="M33 55a5 5 0 1 0 10 0a3.6 3.6 0 1 0-7.2 0a2.2 2.2 0 1 0 4.4 0"/><path class="sp" d="M57 55a5 5 0 1 0 10 0a3.6 3.6 0 1 0-7.2 0a2.2 2.2 0 1 0 4.4 0"/><path d="M42 67q2-3 4 0t4 0t4 0t4 0"/></g>
+          <g class="f f-happy" stroke="#2B1D14" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M32 57Q38 49 44 57"/><path d="M56 57Q62 49 68 57"/><path d="M42 63Q50 75 58 63Z" fill="#8A3324"/></g>
+          <g class="f f-sad" stroke="#2B1D14" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M32 53L43 49"/><path d="M68 53L57 49"/><circle cx="38" cy="58" r="2.6" fill="#2B1D14"/><circle cx="62" cy="58" r="2.6" fill="#2B1D14"/><path d="M44 69Q50 64 56 69"/></g>
+          <g class="f f-pump" stroke="#2B1D14" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M33 51L41 55L33 59"/><path d="M67 51L59 55L67 59"/><path d="M45 66H55"/></g>
+          <ellipse cx="27" cy="64" rx="6" ry="3.6" fill="#FF9C8A" opacity=".75"/><ellipse cx="73" cy="64" rx="6" ry="3.6" fill="#FF9C8A" opacity=".75"/>
+        </svg>
+      </button>
+    </div>
+    <p class="hint">按包子君、按空白鍵，或直接用手甩轉盤</p>
+  </section>
+
+  <aside class="sheet" aria-labelledby="sheet-title">
+    <div class="sh"><h2 id="sheet-title">午餐點餐單</h2><span id="count"></span></div>
+    <div class="stamps" id="stamps" role="group" aria-label="依心情一鍵挑選"></div>
+    <ul class="items" id="items" aria-label="勾選要放上轉盤的品項"></ul>
+    <form class="add" id="add" autocomplete="off">
+      <label for="add-name" class="vh">新增品項</label>
+      <input id="add-name" name="add-name" maxlength="16" placeholder="寫上你的口袋名單…">
+      <button type="submit" class="btn red">加入</button>
+    </form>
+    <div class="foot">
+      <button type="button" class="btn" id="shuffle">隨機換一批</button>
+      <button type="button" class="btn" id="reset">恢復預設</button>
+    </div>
+  </aside>
+</main>
+
+<dialog id="result" aria-labelledby="r-n">
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="card">
+    <p class="no"><span>取餐單</span><span>No.<b id="r-no">087</b></span></p>
+    <p class="kick" id="r-kick">今天午餐就吃</p>
+    <div class="plate" aria-hidden="true"><span id="r-e"></span></div>
+    <h2 id="r-n"></h2>
+    <p class="desc" id="r-d"></p>
+    <p class="line" id="r-l"></p>
+    <dl class="meta">
+      <div><dt>幸福指數</dt><dd id="r-joy"></dd></div>
+      <div><dt>推薦搭配</dt><dd id="r-drink"></dd></div>
+    </dl>
+    <div class="acts">
+      <button type="button" class="btn red" id="r-eat">就吃這個</button>
+      <button type="button" class="btn" id="r-again">再轉一次</button>
+      <button type="button" class="btn" id="r-veto">不要，換一個</button>
+    </div>
+    <a class="map" id="r-map" href="https://www.google.com/maps" target="_blank" rel="noopener">在 Google 地圖找附近的店</a>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toast-msg"></span><button type="button" id="toast-undo" hidden>復原</button></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2, MAX = 24, ORDER = ['breakfast', 'lunch', 'dinner'];
+const FONT = '"Huninn","jf-openhuninn","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
+const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// 每行：表情|名稱|一句話介紹|心情標籤（清=清爽 重=重口味 省=銅板價 湯=熱湯 快=快速）|預設放上轉盤
+const T = s => s.trim().split('\n').map(l => { const [e, n, d, t, on] = l.trim().split('|'); return { e, n, d, t, on: on === '1' }; });
+
+const MEALS = {
+  breakfast: {
+    name: '早餐',
+    pal: ['#FFC93C', '#FFF3D6', '#F49A4C', '#FFE08A', '#E5543B', '#FFD8B0'],
+    drinks: ['🥛 冰豆漿', '🧋 大冰奶', '☕ 熱美式', '🍵 無糖紅茶', '🥤 米漿', '🍊 柳橙汁'],
+    hi: ['早安！吃飽才有力氣面對今天', '早餐店阿姨在等你點餐了', '今天的第一餐，交給轉盤決定吧'],
+    items: T(`
+      🥞|蛋餅|早餐店的靈魂，加起司直接升級|省快|1
+      🍙|飯糰|紫米包油條肉鬆，一顆撐到中午|省快|1
+      🥖|燒餅油條|碳水配碳水，老派但經典|省|1
+      🥛|鹹豆漿|加辣油、配油條，喝完全身暖起來|省湯|1
+      🍳|鐵板麵|黑胡椒還是蘑菇？這是個大問題|重|1
+      🧈|蘿蔔糕|煎到外酥內軟，淋上醬油膏|省快|1
+      🥪|三明治|火腿蛋夾小黃瓜，清爽開啟一天|清快|1
+      🍔|漢堡|那個醬，就是早餐店的味道|快|1
+      🫓|蔥抓餅|層層酥脆，加顆蛋更完美|省重|1
+      🥟|小籠包|一口咬下，小心湯汁噴出來||1
+      🍞|厚片吐司|花生、奶酥、巧克力，厚片控報到|省快|1
+      🥣|清粥小菜|一碗白粥配醬瓜，腸胃好舒服|清湯|1
+      🍲|鹹粥|油蔥香配虱目魚，古早味的溫暖|省湯|0
+      🥯|貝果|有嚼勁的早晨，抹上奶油乳酪|快|0
+      🥐|可頌|一口酥到掉屑，優雅的早晨|快|0
+      🥚|饅頭夾蛋|樸實無華，卻是最穩的飽足感|省快|0
+      🍜|米粉湯|古早味早餐，再切一盤黑白切|省湯|0
+      🥗|優格碗|水果燕麥加優格，健康派的早晨|清快|0
+      🧇|鬆餅|淋上楓糖漿，週末早午餐的氣氛||0
+      🥔|薯餅|早餐店必加點的酥脆小確幸|省快重|0
+      🌭|熱狗堡|便利商店的早晨救星|快|0
+      🍠|烤地瓜|健康又暖手，邊走邊吃剛剛好|清省快|0
+      🫖|港式點心|蝦餃燒賣腸粉，悠閒的早茶時光||0
+    `),
+  },
+  lunch: {
+    name: '午餐',
+    pal: ['#FFFFFF', '#FFD84D', '#5EC2EE', '#FF7A5C', '#FFF1BD', '#9ADBF6'],
+    drinks: ['🧋 珍珠奶茶', '🍵 無糖綠茶', '🍋 檸檬紅茶', '🥤 可樂', '🧃 冬瓜茶', '🥛 鮮奶茶'],
+    hi: ['午休時間到！今天吃什麼呢？', '肚子咕嚕咕嚕叫了，快轉一下', '別再說「都可以」了，轉就對了'],
+    items: T(`
+      🍱|便當|排骨雞腿控肉，三菜一肉最安心|快|1
+      🍜|牛肉麵|湯頭一喝，靈魂歸位|重湯|1
+      🍚|滷肉飯|肥瘦剛好，再加一顆滷蛋|省快|1
+      🍛|咖哩飯|日式印度泰式，咖哩宇宙無限大|重|1
+      🥟|水餃|韭菜還是高麗菜？配碗酸辣湯|省快|1
+      🍝|義大利麵|紅醬白醬青醬，今天走文青路線||1
+      🍣|壽司|迴轉壽司也在轉，跟轉盤很有緣|清|1
+      🍥|拉麵|濃郁豚骨配溏心蛋，罪惡但幸福|重湯|1
+      🍽️|自助餐|想吃什麼夾什麼，最自由的午餐|省快|1
+      🍲|越南河粉|清爽牛肉湯頭，擠點檸檬超讚|清湯|1
+      🥡|炒飯|粒粒分明，鍋氣十足|省快|1
+      🥒|涼麵|麻醬加蒜泥，熱天的救贖|清省快|1
+      🍗|雞腿飯|大雞腿啃下去，下午才有力氣|重|0
+      🥩|排骨飯|炸得酥脆的大排骨，經典不敗|重|0
+      🐔|雞肉飯|一匙雞油，香到不行|省快|0
+      🥘|鍋燒意麵|蝦子魚板蛤蜊，一鍋全包了|湯|0
+      🍢|關東煮|便利商店裡的暖心角落|湯快|0
+      🌯|潤餅|滿滿蔬菜加花生粉，清爽古早味|清|0
+      🥗|健康餐|舒肥雞胸配地瓜，健身人的好朋友|清|0
+      🍟|速食|漢堡薯條可樂，快樂三件套|重快|0
+      🐟|虱目魚湯|魚肚滑嫩、湯頭鮮甜|清湯|0
+      🍳|韓式拌飯|石鍋鍋巴最香，辣醬拌一拌|重|0
+      🌮|塔可|換個異國口味，墨西哥風情||0
+    `),
+  },
+  dinner: {
+    name: '晚餐',
+    pal: ['#E5382B', '#FFB347', '#16525A', '#FFE3A3', '#8E2A1E', '#F07A3A'],
+    drinks: ['🍺 冰啤酒', '🧋 珍珠奶茶', '🍵 烏龍茶', '🥤 可樂', '🧃 冬瓜茶', '🍶 清酒'],
+    hi: ['辛苦一天了，晚餐吃好一點', '晚餐是犒賞自己的時間', '今晚想吃點什麼呢？'],
+    items: T(`
+      🍲|火鍋|一個人也能吃，涮涮鍋療癒一切|湯|1
+      🥓|燒肉|油花滋滋作響，最療癒的聲音|重|1
+      🥩|牛排|五分熟剛剛好，淋上蘑菇醬|重|1
+      🌶️|麻辣燙|辣到冒汗，爽到流淚|重湯|1
+      🍺|熱炒|三杯雞炒青菜，配飯也配啤酒|重|1
+      🍕|披薩|拉絲起司萬歲，聚會首選|重快|1
+      🍗|炸雞|外酥內嫩，今晚就放縱一下|重快|1
+      🍢|鹽酥雞|九層塔一定要炸，這是基本禮貌|重省快|1
+      🍤|泰式料理|打拋豬、月亮蝦餅，酸辣超下飯|重|1
+      🏮|夜市|邊走邊吃，一次吃遍十攤|省|1
+      🦆|薑母鴨|天冷就是要進補，暖到心裡|湯|1
+      🍶|居酒屋|串燒配一杯，下班的儀式感||1
+      🐑|羊肉爐|一鍋熱湯，冬夜裡最溫暖|湯|0
+      🍖|燒臘飯|叉燒油雞燒鴨，三寶飯最划算|省快|0
+      🫓|印度咖哩|烤餅沾咖哩，香料的魔法|重|0
+      🥗|輕食沙拉|今天就吃清爽點（明天再說）|清|0
+      🍔|美式漢堡|厚實牛肉排，一口咬不下|重|0
+      🥘|部隊鍋|泡麵年糕起司，通通丟進去|重湯|0
+      🐟|海鮮丼|新鮮海味，犒賞一下自己|清|0
+      🦐|海鮮粥|熱呼呼又清淡，暖胃剛剛好|清湯|0
+      🥟|鍋貼|煎得金黃酥脆，配一碗酸辣湯|省快|0
+      🍱|日式定食|一湯一主菜，剛剛好的晚餐|清|0
+      🧆|臭豆腐|聞起來臭，吃起來香|省|0
+    `),
+  },
+};
+const MOODS = [['', '全部'], ['清', '清爽'], ['重', '重口味'], ['省', '銅板價'], ['湯', '熱湯'], ['快', '快速']];
+const LINES = {
+  spin: ['轉轉轉～命運的轉盤啟動！', '好緊張好緊張…', '包子君轉得頭好暈～'],
+  near: ['快停了快停了…', '是誰？是誰？', '就差一點點…'],
+  weak: ['太小力了啦，再用力甩一次！', '這樣轉不動喔，大力一點～'],
+  dizzy: ['哇啊啊轉太快了，包子君頭好暈～', '這力道…你是不是超級餓？'],
+  veto: ['好啦好啦，換一個～', '不愛吃沒關係，再給命運一次機會'],
+  fun: ['命運之輪已經決定了，不准反悔！', '選擇困難症，今日痊癒。', '這是宇宙給你的訊號。', '肚子說：這個讚！', '吃飽了，才有力氣煩惱別的事。', '{n}已經在向你招手了。', '今天的天選之食就是{n}。', '包子君掛保證，吃了會開心。'],
+  few: '點餐單至少要勾兩樣才能轉喔',
+  busy: '轉盤還在轉，等它停下來再說～',
+  done: '三餐都決定好了，今天也要好好吃飯喔！',
+};
+
+/* ---------- 狀態（只存在這台瀏覽器） ---------- */
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('eat-wheel-v1')); } catch { return null; } },
+  set(v) { try { localStorage.setItem('eat-wheel-v1', JSON.stringify(v)); } catch {} },
+};
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const hourNow = new Date().getHours() + new Date().getMinutes() / 60;
+const nowMeal = hourNow >= 4 && hourNow < 10.5 ? 'breakfast' : hourNow >= 10.5 && hourNow < 16 ? 'lunch' : 'dinner';
+const defOn = m => MEALS[m].items.filter(i => i.on).map(i => i.n);
+
+let S = null, busy = false, rot = 0, lastIdx = -1, raf = 0, spot = -1, cur = null, after = null, list = [];
+const stampSel = {};
+
+function sanitize(d, fromHot) {
+  d = d && typeof d === 'object' ? d : {};
+  const s = { meal: nowMeal, on: {}, mine: {}, day: today(), picks: {}, muted: !!d.muted, draft: typeof d.draft === 'string' ? d.draft.slice(0, 20) : '' };
+  for (const m of ORDER) {
+    const seen = new Set(MEALS[m].items.map(i => i.n));
+    s.mine[m] = (Array.isArray(d.mine?.[m]) ? d.mine[m] : [])
+      .filter(x => x && typeof x.n === 'string' && x.n.trim())
+      .map(x => ({ e: typeof x.e === 'string' && x.e ? x.e.slice(0, 16) : '🍽️', n: x.n.trim().slice(0, 10) }))
+      .filter(x => !seen.has(x.n) && seen.add(x.n))
+      .slice(0, 40);
+    s.on[m] = Array.isArray(d.on?.[m]) ? [...new Set(d.on[m].filter(n => seen.has(n)))].slice(0, MAX) : defOn(m);
+    const p = d.picks?.[m];
+    if (d.day === s.day && p && typeof p.n === 'string') s.picks[m] = { e: String(p.e || '🍽️').slice(0, 16), n: p.n.slice(0, 10) };
+  }
+  if (fromHot && ORDER.includes(d.meal)) s.meal = d.meal;
+  return s;
+}
+const save = () => store.set(S);
+const all = m => [...MEALS[m].items, ...S.mine[m].map(x => ({ ...x, d: '你親手寫上的口袋名單', t: '', mine: true }))];
+const items = () => { const on = new Set(S.on[S.meal]); return all(S.meal).filter(i => on.has(i.n)); };
+
+/* ---------- 元素 ---------- */
+const body = document.body, wheel = $('#wheel'), disc = $('#disc'), ctx = disc.getContext('2d'), sticks = $('#sticks');
+const bun = $('#spin'), bubble = $('#bubble'), dlg = $('#result'), fx = $('#fx'), tst = $('#toast');
+
+/* ---------- 音效：Web Audio 即時合成，不載入任何音檔 ---------- */
+let ac = null, nb = null;
+const A = () => {
+  if (!S || S.muted) return null;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume()?.catch?.(() => {});
+    return ac;
+  } catch { return null; }
+};
+function tone(f, d, type = 'triangle', v = .15, at = 0, f2 = 0) {
+  const a = A(); if (!a) return;
+  const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .05);
+}
+function hiss(d, f, q, v, f2 = 0) {
+  const a = A(); if (!a) return;
+  if (!nb) { nb = a.createBuffer(1, Math.floor(a.sampleRate * .5), a.sampleRate); const ch = nb.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+  const t = a.currentTime, s = a.createBufferSource(), bf = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = nb; bf.type = 'bandpass'; bf.Q.value = q; bf.frequency.setValueAtTime(f, t);
+  if (f2) bf.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  s.connect(bf); bf.connect(g); g.connect(a.destination); s.start(t); s.stop(t + d + .02);
+}
+const sfx = {
+  tick: () => hiss(.04, 2300 + Math.random() * 600, 5, .7),
+  win: () => { [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone(f, .42, 'triangle', .16, i * .1)); tone(1568, .7, 'sine', .07, .42); },
+  pop: () => tone(460, .14, 'sine', .16, 0, 900),
+  off: () => tone(560, .14, 'sine', .12, 0, 280),
+  boo: () => { tone(330, .32, 'sawtooth', .05, 0, 300); tone(262, .6, 'sawtooth', .05, .32, 196); },
+  swoosh: () => hiss(.5, 300, 1, .5, 2400),
+  stamp: () => { hiss(.09, 220, .9, 1); tone(120, .16, 'sine', .3, 0, 55); },
+};
+const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+
+/* ---------- 小幫手 ---------- */
+const face = f => { bun.dataset.face = f; };
+const say = t => { bubble.textContent = t; bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop'); };
+const col = (pal, i, n) => (i === n - 1 && n % pal.length === 1) ? pal[3] : pal[i % pal.length];
+const ink = h => { const v = parseInt(h.slice(1), 16); return ((v >> 16 & 255) * 299 + (v >> 8 & 255) * 587 + (v & 255) * 114) / 1000 > 140 ? '#2B1D14' : '#FFFFFF'; };
+const idxAt = r => list.length ? Math.floor(((((-r) % TAU) + TAU) % TAU) / (TAU / list.length)) % list.length : -1;
+let tT = 0;
+const hide = () => tst.classList.remove('show');
+function toast(msg, undo) {
+  $('#toast-msg').textContent = msg;
+  const u = $('#toast-undo');
+  u.hidden = !undo;
+  u.onclick = undo ? () => { if (busy) return say(LINES.busy); undo(); sfx.pop(); hide(); } : null;
+  tst.classList.add('show'); clearTimeout(tT); tT = setTimeout(hide, undo ? 6000 : 2800);
+}
+
+/* ---------- 畫轉盤（canvas 只在內容改變時重畫，轉動靠 CSS transform） ---------- */
+function draw(hi = -1) {
+  spot = hi;
+  list = items();
+  const n = list.length, pal = MEALS[S.meal].pal;
+  const W = disc.clientWidth || 300, dpr = Math.min(window.devicePixelRatio || 1, 2), px = Math.round(W * dpr);
+  if (disc.width !== px) { disc.width = px; disc.height = px; }
+  const c = ctx, r = W / 2;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, W);
+  c.translate(r, r);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (n < 2) {
+    c.fillStyle = '#FFF7E6'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    c.fillStyle = '#9A7E69'; c.font = `${Math.round(r * .085)}px ${FONT}`;
+    c.fillText(n ? '只剩一樣了' : '轉盤上空空的', 0, -r * .55);
+    c.fillText('點餐單至少勾兩樣', 0, r * .55);
+    disc.setAttribute('aria-label', '轉盤上的選項不足兩樣');
+    lastIdx = -1;
+    return;
+  }
+  const seg = TAU / n;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i * seg;
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a, a + seg); c.closePath();
+    c.fillStyle = col(pal, i, n); c.fill();
+  }
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = Math.max(1.5, r * .012);
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i * seg;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); c.stroke();
+  }
+  // 每一格：外圈一個小盤子放食物，名字沿半徑直排（停在筷子下時剛好正著讀）
+  const pr = Math.min(r * .105, r * .8 * Math.sin(seg / 2) * .8);
+  for (let i = 0; i < n; i++) {
+    const it = list[i];
+    c.save(); c.rotate((i + .5) * seg);
+    c.fillStyle = 'rgba(255,255,255,.94)'; c.beginPath(); c.arc(0, -r * .8, pr, 0, TAU); c.fill();
+    c.lineWidth = Math.max(1, r * .008); c.strokeStyle = 'rgba(43,29,20,.14)'; c.stroke();
+    c.font = `${Math.round(pr * 1.2)}px ${EMOJI}`; c.fillStyle = '#000';
+    c.fillText(it.e, 0, -r * .8 + pr * .08);
+    const ch = [...it.n], top = r * .68, avail = r * .38, wmax = 2 * r * .36 * Math.sin(seg / 2) * .92;
+    let fs = Math.min(r * .1, avail / (ch.length * 1.05), wmax), shown = ch;
+    if (fs < 11) { fs = 11; const k = Math.max(1, Math.floor(avail / (fs * 1.05)) - 1); shown = ch.slice(0, k).concat('⋮'); }
+    c.font = `${fs}px ${FONT}`; c.fillStyle = ink(col(pal, i, n));
+    shown.forEach((t, j) => c.fillText(t, 0, -top + fs * (.55 + j * 1.05)));
+    c.restore();
+  }
+  if (hi >= 0) {
+    c.fillStyle = 'rgba(30,16,8,.42)';
+    for (let i = 0; i < n; i++) {
+      if (i === hi) continue;
+      const a = -Math.PI / 2 + i * seg;
+      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a, a + seg); c.closePath(); c.fill();
+    }
+  }
+  c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.arc(0, 0, r * .31, 0, TAU); c.fill();
+  disc.setAttribute('aria-label', '轉盤上有：' + list.map(i => i.n).join('、'));
+  lastIdx = idxAt(rot);
+}
+const swapIn = () => { if (!calm) disc.animate([{ transform: `rotate(${rot - 1}rad) scale(.78)`, opacity: .3 }, { transform: `rotate(${rot}rad) scale(1)`, opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.2,1.3,.4,1)' }); };
+
+/* ---------- 轉動 ---------- */
+let lastTick = 0, flap = null;
+function setRot(r) {
+  const dir = r >= rot ? 1 : -1;
+  rot = r;
+  disc.style.transform = `rotate(${rot}rad)`;
+  const i = idxAt(rot);
+  if (i === lastIdx) return;
+  lastIdx = i;
+  const now = performance.now();
+  if (now - lastTick < 30) return;
+  if (now - lastTick > 90) buzz(6);
+  lastTick = now;
+  sfx.tick();
+  if (calm) return;
+  flap?.cancel();
+  flap = sticks.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${dir * -10}deg)` }, { transform: 'rotate(0deg)' }], { duration: 160, easing: 'ease-out' });
+}
+function run(to, dur) {
+  const from = rot, t0 = performance.now();
+  let near = false;
+  busy = true; wheel.classList.add('spinning'); face('spin');
+  cancelAnimationFrame(raf);
+  const step = now => {
+    const t = Math.min(1, (now - t0) / dur), e = 1 - (1 - t) ** 3;
+    setRot(from + (to - from) * e);
+    if (!near && t > .7 && dur > 2500) { near = true; say(pick(LINES.near)); }
+    if (t < 1) raf = requestAnimationFrame(step); else finish();
+  };
+  raf = requestAnimationFrame(step);
+}
+function spin() {
+  if (busy) return say('還在轉啦，別急～');
+  if (dlg.open) return;
+  if (list.length < 2) { face('sad'); return say(LINES.few); }
+  A();
+  // 先公平抽出結果，再算出讓筷子剛好停在那一格裡面的角度
+  const n = list.length, seg = TAU / n, k = Math.floor(Math.random() * n);
+  const th = (k + .15 + Math.random() * .7) * seg;
+  const turns = calm ? 1 : 5 + Math.floor(Math.random() * 3);
+  const delta = (((-th - rot) % TAU) + TAU) % TAU;
+  say(pick(LINES.spin));
+  run(rot + turns * TAU + delta, calm ? 1500 : 5000 + Math.random() * 1500);
+}
+function flick(v) {
+  // easeOutCubic 起始速度 = 3D/T，讓放手瞬間的速度接得上手指的速度
+  const s = Math.sign(v), sp = Math.min(Math.abs(v), 40), T = Math.min(7.5, Math.max(2.6, sp / 4));
+  say(pick(sp > 28 ? LINES.dizzy : LINES.spin));
+  run(rot + s * sp * T / 3, T * 1000);
+}
+function finish() {
+  wheel.classList.remove('spinning');
+  rot = ((rot % TAU) + TAU) % TAU;
+  disc.style.transform = `rotate(${rot}rad)`;
+  const i = idxAt(rot), it = list[i];
+  if (!it) { busy = false; face('idle'); return; }
+  cur = it; draw(i);
+  face('happy'); say(`就決定是你了：${it.n}！`);
+  sfx.win(); buzz([24, 40, 24]);
+  wheel.classList.add('won');
+  setTimeout(() => { wheel.classList.remove('won'); openCard(it); }, calm ? 150 : 750);
+}
+
+/* ---------- 拖曳、甩動 ---------- */
+const ang = e => { const b = wheel.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2); };
+let drag = null;
+wheel.addEventListener('pointerdown', e => {
+  if (e.target.closest('#spin') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  A();
+  if (busy) return say('還在轉啦，別急～');
+  if (list.length < 2) { face('sad'); return say(LINES.few); }
+  const now = performance.now();
+  drag = { id: e.pointerId, a: ang(e), moved: 0, t0: now, h: [{ t: now, r: rot }] };
+  try { wheel.setPointerCapture(e.pointerId); } catch {}
+  wheel.classList.add('grab');
+});
+wheel.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const a = ang(e);
+  let d = a - drag.a;
+  if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
+  drag.a = a; drag.moved += Math.abs(d);
+  setRot(rot + d);
+  const now = performance.now();
+  drag.h.push({ t: now, r: rot });
+  while (drag.h.length > 2 && now - drag.h[0].t > 90) drag.h.shift();
+});
+const endDrag = e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const g = drag; drag = null;
+  wheel.classList.remove('grab');
+  if (e.type === 'pointercancel') return;
+  A();
+  const now = performance.now();
+  if (g.moved < .05 && now - g.t0 < 450) return spin();
+  const h0 = g.h[0], hl = g.h[g.h.length - 1];
+  const v = now - hl.t > 70 || hl.t === h0.t ? 0 : (hl.r - h0.r) / ((hl.t - h0.t) / 1000);
+  if (Math.abs(v) < 5) {
+    face('pump'); say(pick(LINES.weak));
+    setTimeout(() => { if (!busy) face('idle'); }, 1400);
+    return;
+  }
+  flick(v);
+};
+wheel.addEventListener('pointerup', endDrag);
+wheel.addEventListener('pointercancel', endDrag);
+bun.addEventListener('click', spin);
+
+/* ---------- 結果取餐單 ---------- */
+let fxRaf = 0;
+function confetti(emoji) {
+  if (calm) return;
+  const W = fx.clientWidth, H = fx.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  fx.width = Math.round(W * dpr); fx.height = Math.round(H * dpr);
+  const c = fx.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const cols = [...MEALS[S.meal].pal, '#E5382B', '#FFFFFF'], P = [], k = Math.min(1.2, Math.max(.6, W / 900));
+  for (let i = 0; i < 120; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.5, v = (7 + Math.random() * 11) * k;
+    P.push({ x: W / 2, y: H * .45, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, r: Math.random() * TAU, vr: (Math.random() - .5) * .35, w: 6 + Math.random() * 7, h: 9 + Math.random() * 9, c: cols[i % cols.length], e: i < 16 ? emoji : '', s: 24 + Math.random() * 18 });
+  }
+  const t0 = performance.now();
+  let last = t0;
+  cancelAnimationFrame(fxRaf);
+  const step = now => {
+    const dt = Math.min(2.5, (now - last) / 16.7);
+    last = now;
+    c.clearRect(0, 0, W, H);
+    let live = 0;
+    for (const p of P) {
+      p.vx *= .99 ** dt; p.vy = p.vy * .99 ** dt + .3 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      if (p.y > H + 60) continue;
+      live++;
+      c.save(); c.translate(p.x, p.y); c.rotate(p.r);
+      if (p.e) { c.font = `${p.s}px ${EMOJI}`; c.fillText(p.e, 0, 0); }
+      else { c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
+      c.restore();
+    }
+    if (live && now - t0 < 6000 && dlg.open) fxRaf = requestAnimationFrame(step);
+    else c.clearRect(0, 0, W, H);
+  };
+  fxRaf = requestAnimationFrame(step);
+}
+function openCard(it) {
+  const M = MEALS[S.meal];
+  $('#r-no').textContent = String(Math.floor(Math.random() * 900) + 100);
+  $('#r-kick').textContent = `今天${M.name}就吃`;
+  $('#r-e').textContent = it.e;
+  $('#r-n').textContent = it.n;
+  $('#r-d').textContent = it.d;
+  $('#r-l').textContent = pick(LINES.fun).replace('{n}', it.n);
+  $('#r-joy').textContent = Math.random() < .55 ? '★★★★★' : '★★★★☆';
+  $('#r-drink').textContent = pick(M.drinks);
+  const a = $('#r-map');
+  a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.n);
+  a.textContent = `在 Google 地圖找附近的${it.n}`;
+  busy = false;
+  dlg.showModal();
+  $('#r-eat').focus();
+  confetti(it.e);
+}
+const closeThen = fn => { after = fn; dlg.close(); };
+$('#r-eat').addEventListener('click', () => closeThen(() => {
+  const m = S.meal;
+  S.picks[m] = { e: cur.e, n: cur.n }; S.day = today(); save();
+  renderTabs(m); sfx.stamp(); face('happy');
+  if (ORDER.every(k => S.picks[k])) { say(LINES.done); setTimeout(sfx.win, 300); }
+  else say(`記下來了！${MEALS[m].name}吃${cur.n}`);
+}));
+$('#r-again').addEventListener('click', () => closeThen(() => setTimeout(spin, 250)));
+$('#r-veto').addEventListener('click', () => closeThen(() => {
+  const m = S.meal, n = cur.n;
+  S.on[m] = S.on[m].filter(x => x !== n); stampSel[m] = null; save(); draw(); renderSheet();
+  sfx.boo(); face('sad');
+  toast(`已把${n}拿下轉盤，想吃再到點餐單勾回來`);
+  if (list.length >= 2) { say(pick(LINES.veto)); setTimeout(spin, 900); }
+  else say(LINES.few);
+}));
+dlg.addEventListener('close', () => {
+  draw();
+  const f = after; after = null;
+  if (f) f(); else { face('idle'); say('想清楚再決定也可以～'); }
+});
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+/* ---------- 早中晚切換 ---------- */
+function renderTabs(stamped) {
+  for (const m of ORDER) {
+    const b = $('#t-' + m), sel = m === S.meal, p = S.picks[m];
+    b.setAttribute('aria-selected', String(sel)); b.tabIndex = sel ? 0 : -1;
+    b.classList.toggle('has', !!p);
+    $('#g-' + m).textContent = p ? `${p.e} ${p.n}` : '還沒決定';
+    if (m === stamped) { b.classList.remove('stamped'); void b.offsetWidth; b.classList.add('stamped'); }
+  }
+  $('#done').hidden = !ORDER.every(m => S.picks[m]);
+}
+function setMeal(m) {
+  if (!MEALS[m] || m === S.meal) return;
+  if (busy) return say(LINES.busy);
+  S.meal = m; body.dataset.meal = m;
+  renderTabs(); draw(); renderSheet();
+  swapIn(); sfx.swoosh(); face('idle'); say(pick(MEALS[m].hi));
+}
+$('#meals').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) { A(); setMeal(b.dataset.m); } });
+$('#meals').addEventListener('keydown', e => {
+  const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!k) return;
+  e.preventDefault();
+  const m = ORDER[(ORDER.indexOf(S.meal) + k + 3) % 3];
+  setMeal(m);
+  if (S.meal === m) $('#t-' + m).focus();
+});
+$('#clear-day').addEventListener('click', () => { S.picks = {}; save(); renderTabs(); say('今天的紀錄清空了，重新開始吧！'); });
+
+/* ---------- 點餐單 ---------- */
+$('#stamps').innerHTML = MOODS.map(([k, l]) => `<button type="button" class="stamp" data-k="${k}" aria-pressed="false">${l}</button>`).join('');
+function renderSheet() {
+  const m = S.meal, on = new Set(S.on[m]);
+  $('#sheet-title').textContent = `${MEALS[m].name}點餐單`;
+  $('#items').innerHTML = all(m).map(it => `<li${it.mine ? ' class="mine"' : ''}><button type="button" class="it" data-n="${esc(it.n)}" aria-pressed="${on.has(it.n)}"><span class="box"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4L16 5"/></svg></span><span class="em" aria-hidden="true">${esc(it.e)}</span><span class="nm">${esc(it.n)}</span></button>${it.mine ? `<button type="button" class="del" data-n="${esc(it.n)}" aria-label="刪除${esc(it.n)}">×</button>` : ''}</li>`).join('');
+  syncSheet();
+}
+function syncSheet() {
+  const m = S.meal;
+  $('#count').textContent = `轉盤上 ${S.on[m].length} 樣・共 ${all(m).length} 樣`;
+  for (const b of document.querySelectorAll('.stamp')) b.setAttribute('aria-pressed', String((stampSel[m] ?? null) === b.dataset.k));
+}
+function setOn(m, names, msg, k = null) {
+  const prev = S.on[m], prevK = stampSel[m] ?? null;
+  S.on[m] = names.slice(0, MAX); stampSel[m] = k;
+  save(); draw(); renderSheet(); swapIn();
+  toast(msg, () => { S.on[m] = prev; stampSel[m] = prevK; save(); if (S.meal === m) { draw(); renderSheet(); } });
+}
+$('#stamps').addEventListener('click', e => {
+  const b = e.target.closest('.stamp');
+  if (!b) return;
+  if (busy) return say(LINES.busy);
+  A();
+  const k = b.dataset.k, m = S.meal, sel = all(m).filter(it => !k || it.t.includes(k)).map(it => it.n);
+  setOn(m, sel, k ? `換成「${b.textContent}」菜單` : '全部菜色都上轉盤了', k);
+  b.classList.remove('thunk'); void b.offsetWidth; b.classList.add('thunk');
+  sfx.stamp(); face('happy');
+  say(k ? `「${b.textContent}」模式：轉盤上有 ${S.on[m].length} 樣` : '全部菜色一起上桌！');
+});
+$('#items').addEventListener('click', e => {
+  const del = e.target.closest('.del'), b = e.target.closest('.it');
+  if (!del && !b) return;
+  if (busy) return say(LINES.busy);
+  A();
+  const m = S.meal;
+  if (del) {
+    const n = del.dataset.n, i = S.mine[m].findIndex(x => x.n === n);
+    if (i < 0) return;
+    const [gone] = S.mine[m].splice(i, 1), wasOn = S.on[m].includes(n);
+    S.on[m] = S.on[m].filter(x => x !== n);
+    save(); draw(); renderSheet(); sfx.off();
+    $('#add-name').focus();
+    return toast(`已刪除${n}`, () => {
+      if (!S.mine[m].some(x => x.n === n)) S.mine[m].splice(i, 0, gone);
+      if (wasOn && !S.on[m].includes(n) && S.on[m].length < MAX) S.on[m].push(n);
+      save(); if (S.meal === m) { draw(); renderSheet(); }
+    });
+  }
+  const n = b.dataset.n, on = S.on[m], i = on.indexOf(n);
+  if (i >= 0) { on.splice(i, 1); sfx.off(); }
+  else {
+    if (on.length >= MAX) return toast(`轉盤最多放 ${MAX} 樣`);
+    on.push(n); sfx.pop();
+  }
+  stampSel[m] = null; save(); draw(); syncSheet();
+  b.setAttribute('aria-pressed', String(i < 0));
+  if (list.length < 2) say(LINES.few);
+});
+const POOL = ['🍽️', '🥢', '🍲', '🥡', '🍱', '🍛', '🥘', '🍜'];
+$('#add').addEventListener('submit', e => {
+  e.preventDefault();
+  if (busy) return say(LINES.busy);
+  const inp = $('#add-name');
+  let v = inp.value.trim(), em = '';
+  const lead = v.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
+  if (lead) { em = lead[1]; v = v.slice(lead[0].length).trim(); }
+  if (!v) { inp.focus(); return say('先寫上想吃的東西再加入喔'); }
+  v = v.slice(0, 10);
+  const m = S.meal;
+  if (all(m).some(it => it.n === v)) return toast(`點餐單上已經有${v}了`);
+  if (!em) { let h = 0; for (const ch of v) h = (h * 31 + ch.codePointAt(0)) >>> 0; em = POOL[h % POOL.length]; }
+  S.mine[m].push({ e: em, n: v });
+  const placed = S.on[m].length < MAX;
+  if (placed) S.on[m].push(v);
+  inp.value = ''; S.draft = ''; stampSel[m] = null;
+  save(); draw(); renderSheet(); swapIn(); sfx.pop(); face('happy');
+  say(placed ? `${v} 寫進點餐單，也放上轉盤了！` : `${v} 寫進點餐單了（轉盤已滿 ${MAX} 樣）`);
+});
+$('#add-name').addEventListener('input', e => { S.draft = e.target.value; save(); });
+$('#shuffle').addEventListener('click', () => {
+  if (busy) return say(LINES.busy);
+  A();
+  const a = all(S.meal).map(i => i.n);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  setOn(S.meal, a.slice(0, 10), '換了一批新菜色');
+  sfx.swoosh(); say('換一批新菜色上桌！');
+});
+$('#reset').addEventListener('click', () => {
+  if (busy) return say(LINES.busy);
+  A();
+  const m = S.meal;
+  setOn(m, [...defOn(m), ...S.mine[m].map(i => i.n)], '點餐單恢復預設了');
+  sfx.pop(); say('點餐單恢復預設了');
+});
+
+/* ---------- 音效開關、鍵盤 ---------- */
+const renderMute = () => { const b = $('#mute'); b.setAttribute('aria-pressed', String(S.muted)); b.title = S.muted ? '開啟音效' : '關閉音效'; };
+$('#mute').addEventListener('click', () => { S.muted = !S.muted; save(); renderMute(); sfx.pop(); });
+addEventListener('keydown', e => {
+  if (dlg.open || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (e.key === ' ' && !e.target.closest('button,a')) { e.preventDefault(); spin(); }
+  else if (e.key >= '1' && e.key <= '3') {
+    A();
+    const inTabs = !!e.target.closest('[role=tab]');
+    setMeal(ORDER[+e.key - 1]);
+    if (inTabs) $('#t-' + S.meal).focus();
+  }
+});
+addEventListener('claude:export', e => e.detail?.setRows?.('#items', ORDER.flatMap(m => all(m).map(it => ({ 餐別: MEALS[m].name, 品項: it.n, 介紹: it.d, 在轉盤上: S.on[m].includes(it.n) ? '是' : '否' })))));
+
+/* ---------- 開場 ---------- */
+const ro = new ResizeObserver(() => { if (S) draw(spot); });
+function start(data) {
+  const hot = !!(data && data.on);
+  S = sanitize(hot ? data : store.get(), hot);
+  body.dataset.meal = S.meal;
+  $('#t-' + nowMeal).classList.add('now');
+  const d = new Date();
+  $('#today').textContent = `今天是 ${d.getMonth() + 1} 月 ${d.getDate()} 日 星期${'日一二三四五六'[d.getDay()]}`;
+  $('#studs').replaceChildren(...Array.from({ length: 24 }, (_, i) => { const s = document.createElement('i'); s.style.setProperty('--i', i); s.style.setProperty('--a', `${i * 15}deg`); return s; }));
+  $('#add-name').value = S.draft;
+  renderMute(); renderTabs(); renderSheet(); draw(); face('idle');
+  say(pick(MEALS[S.meal].hi));
+  save();
+  ro.observe(disc);
+  swapIn();
+  requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove('pre')));
+  document.fonts?.load('24px Huninn').then(() => draw(spot), () => {});
+  window.claude?.hot?.snapshot?.(() => S);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
