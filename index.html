@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>今天吃什麼轉盤</title>
-<meta name="claude:search" content="決定今天吃什麼的美食轉盤，可切換早餐、午餐、晚餐三個轉盤，每餐列出二十多道台灣日常小吃與料理。用手甩動轉盤或按中間的包子開轉，停下後跳出取餐單，附推薦飲料與地圖搜尋，也能否決重轉、記下今日三餐。畫面是紅色圓桌轉盤配一雙筷子當指針，背景天色隨早午晚從清晨、正午變成夜空。又稱吃什麼輪盤、午餐轉盤、選擇困難救星。">
+<meta name="claude:search" content="決定今天吃什麼的美食轉盤，可切換早餐、午餐、晚餐三個轉盤，每餐列出二十多道台灣日常小吃與料理。用手甩動轉盤或按中間的包子開轉，停下後跳出取餐單，附推薦飲料與地圖搜尋，可以複製成圖片分享，也能否決重轉、記下今日三餐。畫面是紅色圓桌轉盤配一雙筷子當指針，背景天色隨早午晚從清晨、正午變成夜空。又稱吃什麼輪盤、午餐轉盤、選擇困難救星。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
@@ -150,7 +150,7 @@ h1{margin:0;font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1.05;text
 .sh h2{margin:0;font-weight:400;font-size:24px;line-height:1.2;color:var(--red)}
 .sh span{font-size:14px;color:var(--muted)}
 .stamps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.stamp{min-height:44px;padding:0 12px;border:2px solid var(--red);border-radius:10px;background:transparent;color:var(--red);font-size:15px;rotate:-2deg;transition:background-color .2s,color .2s}
+.stamp,.copy{min-height:44px;padding:0 12px;border:2px solid var(--red);border-radius:10px;background:transparent;color:var(--red);font-size:15px;rotate:-2deg;transition:background-color .2s,color .2s}
 .stamp:nth-child(even){rotate:1.6deg}
 .stamp:nth-child(3n){rotate:-.8deg}
 .stamp[aria-pressed=true]{background:var(--red);color:#fff}
@@ -201,7 +201,11 @@ h1{margin:0;font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1.05;text
 #r-joy{color:var(--red);letter-spacing:2px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #r-eat{grid-column:1/-1;font-size:18px}
-.map{display:inline-block;min-height:44px;margin-top:8px;line-height:44px;color:var(--red);font-size:15px}
+.more{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 16px;margin-top:12px}
+@media(hover:hover){.copy:hover{background:var(--red);color:#fff}}
+.map{display:inline-block;min-height:44px;line-height:44px;color:var(--red);font-size:15px}
+.tip{margin:0;font-size:14px;color:var(--muted)}
+#r-img{display:block;width:100%;margin-top:10px;border-radius:12px}
 
 .toast{position:fixed;left:0;right:0;bottom:20px;z-index:10;display:flex;align-items:center;gap:12px;width:fit-content;max-width:calc(100% - 32px);margin:0 auto;padding:8px 18px;border-radius:14px;background:var(--ink);color:#FFF6E8;box-shadow:0 6px 0 rgba(0,0,0,.2);translate:0 160%;visibility:hidden;transition:translate .35s cubic-bezier(.2,1.2,.4,1),visibility 0s .35s}
 .toast.show{translate:0 0;visibility:visible;transition:translate .35s cubic-bezier(.2,1.2,.4,1)}
@@ -333,7 +337,12 @@ h1{margin:0;font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1.05;text
       <button type="button" class="btn" id="r-again">再轉一次</button>
       <button type="button" class="btn" id="r-veto">不要，換一個</button>
     </div>
-    <a class="map" id="r-map" href="https://www.google.com/maps" target="_blank" rel="noopener">在 Google 地圖找附近的店</a>
+    <div class="more">
+      <button type="button" class="copy" id="r-copy">複製圖片</button>
+      <a class="map" id="r-map" href="https://www.google.com/maps" target="_blank" rel="noopener">在 Google 地圖找附近的店</a>
+    </div>
+    <p class="tip" id="r-tip" role="status"></p>
+    <img id="r-img" alt="" hidden>
   </div>
 </dialog>
 
@@ -768,6 +777,7 @@ function openCard(it) {
   $('#r-l').textContent = pick(LINES.fun).replace('{n}', it.n);
   $('#r-joy').textContent = Math.random() < .55 ? '★★★★★' : '★★★★☆';
   $('#r-drink').textContent = pick(M.drinks);
+  $('#r-tip').textContent = ''; $('#r-img').hidden = true;
   const a = $('#r-map');
   a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.n);
   a.textContent = `在 Google 地圖找附近的${it.n}`;
@@ -799,6 +809,79 @@ dlg.addEventListener('close', () => {
   if (f) f(); else { face('idle'); say('想清楚再決定也可以～'); }
 });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+/* ---------- 複製圖片：把取餐單畫成 PNG ---------- */
+const SKY = { breakfast: ['#FFB27D', '#FFF1D6', '#FF9A4D'], lunch: ['#3DA8E0', '#CFEFFF', '#FFD23F'], dinner: ['#071D26', '#1B4F57', '#FFF0BF'] };
+function wrapText(x, s, w, max) {
+  const out = [''];
+  for (const ch of s) {
+    const i = out.length - 1, t = out[i] + ch;
+    if (!out[i] || x.measureText(t).width <= w) out[i] = t;
+    else if (out.length < max) out.push(ch);
+    else { out[i] = out[i].slice(0, -1) + '…'; break; }
+  }
+  return out;
+}
+async function cardPng() {
+  await document.fonts.load('16px Huninn');
+  const cs = getComputedStyle(document.body), v = k => cs.getPropertyValue(k).trim(), F = v('--font'), t = s => $(s).textContent;
+  const [top, low, orb] = SKY[S.meal], X = 180, c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = `14px ${F}`; const desc = wrapText(x, t('#r-d'), 250, 2);
+  x.font = `12px ${F}`; const fun = wrapText(x, t('#r-l'), 250, 2);
+  const cy = 88, b = cy + 312 + desc.length * 20 + fun.length * 18, H = b + 40;
+  c.width = 1080; c.height = H * 3; x.scale(3, 3);
+  const dot = (px, py, r) => { x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill(); };
+  const dash = py => { x.setLineDash([5, 4]); x.beginPath(); x.moveTo(48, py); x.lineTo(312, py); x.stroke(); x.setLineDash([]); };
+  const text = (s, px, py, size, color, align = 'center', font = F) => { x.font = `${size}px ${font}`; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
+  // 天空、太陽或月亮、標題與日期
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(.85, low);
+  x.fillStyle = g; x.fillRect(0, 0, 360, H);
+  x.fillStyle = orb;
+  if (S.meal === 'dinner') {
+    dot(316, 42, 20); x.fillStyle = top; dot(308, 36, 18);
+    x.fillStyle = 'rgba(255,243,220,.85)';
+    for (const [px, py] of [[214, 22], [256, 62], [280, 14], [198, 54], [346, 84]]) dot(px, py, 1.4);
+  } else { x.globalAlpha = .25; dot(316, 42, 32); x.globalAlpha = 1; dot(316, 42, 22); }
+  text('今天吃什麼？', 28, 46, 26, v('--fg'), 'left');
+  text(t('#today').replace('今天是 ', ''), 28, 70, 13, v('--fg2'), 'left');
+  // 取餐單：上方圓角、下方鋸齒
+  x.beginPath(); x.moveTo(28, b); x.arcTo(28, cy, 332, cy, 18); x.arcTo(332, cy, 332, b, 18); x.lineTo(332, b);
+  for (let i = 0; i < 19; i++) { x.lineTo(324 - i * 16, b + 8); x.lineTo(316 - i * 16, b); }
+  x.closePath();
+  x.shadowColor = 'rgba(43,20,10,.25)'; x.shadowOffsetY = 6; x.fillStyle = '#FFFCF3'; x.fill(); x.shadowColor = 'transparent';
+  x.strokeStyle = 'rgba(43,29,20,.22)'; x.lineWidth = 1.5;
+  text('取餐單', 48, cy + 28, 12, '#7D6656', 'left'); text('No.' + t('#r-no'), 312, cy + 28, 12, '#7D6656', 'right');
+  dash(cy + 40);
+  text(t('#r-kick'), X, cy + 66, 14, '#7D6656');
+  x.fillStyle = 'rgba(43,20,10,.12)'; dot(X, cy + 126, 44); x.fillStyle = '#fff'; dot(X, cy + 120, 44);
+  x.strokeStyle = '#EFE3D1'; x.lineWidth = 3; x.beginPath(); x.arc(X, cy + 120, 36, 0, TAU); x.stroke();
+  x.textBaseline = 'middle'; text(t('#r-e'), X, cy + 122, 46, '#2B1D14', 'center', v('--emoji')); x.textBaseline = 'alphabetic';
+  const n = t('#r-n'); x.font = `32px ${F}`;
+  text(n, X, cy + 206, Math.min(32, Math.floor(32 * 264 / x.measureText(n).width)), '#2B1D14');
+  let y = cy + 232;
+  for (const s of desc) { text(s, X, y, 14, '#2B1D14'); y += 20; }
+  for (const s of fun) { text(s, X, y, 12, '#E5382B'); y += 18; }
+  x.strokeStyle = 'rgba(43,29,20,.22)'; x.lineWidth = 1.5; dash(y += 4);
+  text('幸福指數', 104, y + 22, 11, '#7D6656'); text('推薦搭配', 256, y + 22, 11, '#7D6656');
+  text(t('#r-joy'), 104, y + 44, 15, '#E5382B'); text(t('#r-drink'), 256, y + 44, 15, '#2B1D14');
+  dash(y + 58);
+  return new Promise((ok, no) => c.toBlob(p => p ? ok(p) : no(new Error('toBlob failed')), 'image/png'));
+}
+// ClipboardItem 要在點擊當下就建立（Safari 的規定），所以先把還沒畫好的 Promise 交給它
+$('#r-copy').addEventListener('click', async () => {
+  const png = cardPng(), tip = $('#r-tip'), img = $('#r-img');
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    tip.textContent = '圖片複製好了，貼到聊天室就能分享';
+    sfx.pop();
+  } catch {
+    URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(await png);
+    img.alt = `${$('#r-kick').textContent}${$('#r-n').textContent}的取餐單圖片`;
+    img.hidden = false;
+    tip.textContent = '這裡不能直接複製，請在下面圖片上按右鍵或長按';
+  }
+});
 
 /* ---------- 早中晚切換 ---------- */
 function renderTabs(stamped) {
